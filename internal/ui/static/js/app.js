@@ -176,30 +176,28 @@ function setIconAndLabelElement(parentElement, iconName, labelText) {
 }
 
 /**
- * Set the button to a loading state and return a clone of the original button element.
+ * Set the button to a loading state and return its original child nodes.
  *
  * @param {Element} buttonElement - The button element to set to loading state.
- * @return {Element} The original button element cloned before modification.
+ * @return {Node[]} The child nodes of the button before modification.
  */
 function setButtonToLoadingState(buttonElement) {
-    const originalButtonElement = buttonElement.cloneNode(true);
+    const originalChildNodes = Array.from(buttonElement.childNodes);
 
-    buttonElement.textContent = "";
-    buttonElement.appendChild(createIconLabelElement(buttonElement.dataset.labelLoading));
+    buttonElement.replaceChildren(createIconLabelElement(buttonElement.dataset.labelLoading));
 
-    return originalButtonElement;
+    return originalChildNodes;
 }
 
 /**
  * Restore the button to its original state.
  *
  * @param {Element} buttonElement The button element to restore.
- * @param {Element} originalButtonElement The original button element to restore from.
+ * @param {Node[]} originalChildNodes The child nodes returned by setButtonToLoadingState.
  * @returns {void}
  */
-function restoreButtonState(buttonElement, originalButtonElement) {
-    buttonElement.textContent = "";
-    buttonElement.appendChild(originalButtonElement);
+function restoreButtonState(buttonElement, originalChildNodes) {
+    buttonElement.replaceChildren(...originalChildNodes);
 }
 
 /**
@@ -265,6 +263,19 @@ function showToastNotification(iconType, notificationMessage) {
 }
 
 /**
+ * Navigate to the current page from the top without preserving scroll position.
+ *
+ * Unlike location.reload(), location.replace() does not restore the previous
+ * scroll position. We also clear the hash so the browser fetches the page
+ * instead of treating location.replace() as an in-page jump.
+ */
+function reloadPageAtTop() {
+    const url = new URL(window.location.href);
+    url.hash = "";
+    window.location.replace(url.href);
+}
+
+/**
  * Navigate to a specific page.
  *
  * @param {string} page - The page to navigate to.
@@ -276,7 +287,7 @@ function goToPage(page, reloadOnFail = false) {
     if (element) {
         navigate(element.href);
     } else if (reloadOnFail) {
-        window.location.reload();
+        reloadPageAtTop();
     }
 }
 
@@ -577,7 +588,7 @@ function markPageAsReadAction() {
         const showOnlyUnread = element?.dataset.showOnlyUnread || false;
 
         if (showOnlyUnread) {
-            window.location.reload();
+            reloadPageAtTop();
         } else {
             goToPage("next", true);
         }
@@ -747,14 +758,17 @@ function handleFetchOriginalContentAction() {
     if (isListView()) return;
 
     const buttonElement = document.querySelector(":is(a, button)[data-fetch-content-entry]");
-    if (!buttonElement) return;
+    if (!buttonElement || buttonElement.dataset.loading) return;
 
-    const originalButtonElement = setButtonToLoadingState(buttonElement);
+    buttonElement.dataset.loading = "true";
+    const originalChildNodes = setButtonToLoadingState(buttonElement);
 
     sendPOSTRequest(buttonElement.dataset.fetchContentUrl).then((response) => {
-        restoreButtonState(buttonElement, originalButtonElement);
+        return response.json().then((data) => {
+            if (!response.ok) {
+                throw new Error(data.error_message || response.statusText);
+            }
 
-        response.json().then((data) => {
             if (data.content && data.reading_time) {
                 document.querySelector(".entry-content").innerHTML = createTrustedHTML(data.content);
                 const entryReadingtimeElement = document.querySelector(".entry-reading-time");
@@ -763,6 +777,12 @@ function handleFetchOriginalContentAction() {
                 }
             }
         });
+    }).catch((error) => {
+        console.error("Unable to fetch original content:", error);
+        showToastNotification("", error.message);
+    }).finally(() => {
+        restoreButtonState(buttonElement, originalChildNodes);
+        delete buttonElement.dataset.loading;
     });
 }
 

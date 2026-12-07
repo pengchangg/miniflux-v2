@@ -9,7 +9,7 @@ Official website: <https://miniflux.app>
 Fork Additions
 --------------
 
-This is a personal fork of [miniflux/v2](https://github.com/miniflux/v2) (branch `homelab`, based on upstream `fb043227` / release 2.3.5).
+This is a personal fork of [miniflux/v2](https://github.com/miniflux/v2) (branch `homelab`, based on upstream release 2.3.6).
 It keeps upstream behavior and adds the following podcast/video playback features.
 
 The additions below are meant for personal use and are **not** intended to be submitted upstream: they are largely AI-generated, opinionated about playback, and would be a maintenance burden for upstream maintainers. Upstream `main` is still merged into this fork regularly, so the code stays close to the latest release.
