@@ -4,7 +4,7 @@
 package fetcher // import "miniflux.app/v2/internal/reader/fetcher"
 
 import (
-	"crypto/x509"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -176,15 +176,17 @@ func (r *ResponseHandler) ReadBody(maxBodySize int64) ([]byte, *locale.Localized
 func (r *ResponseHandler) LocalizedError() *locale.LocalizedErrorWrapper {
 	if r.clientErr != nil {
 		err := fmt.Errorf("fetcher: %w", r.clientErr)
+		// Client returns a *url.Error, which isNetworkError matches,
+		// so more specific error handlers must come first.
 		switch {
 		case isSSLError(r.clientErr):
 			return locale.NewLocalizedErrorWrapper(err, "error.tls_error", r.clientErr)
-		case isNetworkError(r.clientErr):
-			return locale.NewLocalizedErrorWrapper(err, "error.network_operation", r.clientErr)
 		case os.IsTimeout(r.clientErr):
 			return locale.NewLocalizedErrorWrapper(err, "error.network_timeout", r.clientErr)
 		case errors.Is(r.clientErr, io.EOF):
 			return locale.NewLocalizedErrorWrapper(err, "error.http_empty_response")
+		case isNetworkError(r.clientErr):
+			return locale.NewLocalizedErrorWrapper(err, "error.network_operation", r.clientErr)
 		default:
 			return locale.NewLocalizedErrorWrapper(err, "error.http_client_error", r.clientErr)
 		}
@@ -260,17 +262,6 @@ func isNetworkError(err error) bool {
 }
 
 func isSSLError(err error) bool {
-	if _, ok := errors.AsType[x509.UnknownAuthorityError](err); ok {
-		return true
-	}
-
-	if _, ok := errors.AsType[x509.HostnameError](err); ok {
-		return true
-	}
-
-	if _, ok := errors.AsType[x509.InsecureAlgorithmError](err); ok {
-		return true
-	}
-
-	return false
+	_, ok := errors.AsType[*tls.CertificateVerificationError](err)
+	return ok
 }

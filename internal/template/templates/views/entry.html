@@ -257,10 +257,12 @@
                             data-enclosure-id="{{ .ID }}"
                             data-entry-id="{{ $.entry.ID }}"
                             >
+                            {{ range $.entry.Enclosures.MediaPlayerSources }}
                             {{ if (and $.user (mustBeProxyfied "audio")) }}
                             <source src="{{ proxyURL .URL }}" type="{{ .Html5MimeType }}">
                             {{ else }}
                             <source src="{{ .URL | untrustedURL }}" type="{{ .Html5MimeType }}">
+                            {{ end }}
                             {{ end }}
                         </audio>
                         {{ template "enclosure_media_controls" . }}
@@ -280,10 +282,12 @@
                             data-enclosure-id="{{ .ID }}"
                             data-entry-id="{{ $.entry.ID }}"
                             >
+                            {{ range $.entry.Enclosures.MediaPlayerSources }}
                             {{ if (and $.user (mustBeProxyfied "video")) }}
                             <source src="{{ proxyURL .URL }}" type="{{ .Html5MimeType }}">
                             {{ else }}
                             <source src="{{ .URL | untrustedURL }}" type="{{ .Html5MimeType }}">
+                            {{ end }}
                             {{ end }}
                         </video>
                         {{ template "enclosure_media_controls" . }}

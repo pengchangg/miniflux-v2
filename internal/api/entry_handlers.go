@@ -4,7 +4,6 @@
 package api // import "miniflux.app/v2/internal/api"
 
 import (
-	json_parser "encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -175,8 +174,7 @@ func (h *handler) findEntries(w http.ResponseWriter, r *http.Request, feedID int
 
 func (h *handler) setEntryStatusAndStarredHandler(w http.ResponseWriter, r *http.Request) {
 	var entriesStatusUpdateRequest model.EntriesStatusUpdateRequest
-	if err := json_parser.NewDecoder(r.Body).Decode(&entriesStatusUpdateRequest); err != nil {
-		response.JSONBadRequest(w, r, err)
+	if !decodeJSONBody(w, r, &entriesStatusUpdateRequest) {
 		return
 	}
 
@@ -209,7 +207,11 @@ func (h *handler) toggleStarredHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.store.ToggleStarred(request.UserID(r), entryID); err != nil {
+	err := h.store.ToggleStarred(request.UserID(r), entryID)
+	if errors.Is(err, storage.ErrEntryNotFound) {
+		response.JSONNotFound(w, r)
+		return
+	} else if err != nil {
 		response.JSONServerError(w, r, err)
 		return
 	}
@@ -297,8 +299,7 @@ func (h *handler) unshareEntryHandler(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) updateEntryHandler(w http.ResponseWriter, r *http.Request) {
 	var entryUpdateRequest model.EntryUpdateRequest
-	if err := json_parser.NewDecoder(r.Body).Decode(&entryUpdateRequest); err != nil {
-		response.JSONBadRequest(w, r, err)
+	if !decodeJSONBody(w, r, &entryUpdateRequest) {
 		return
 	}
 
@@ -377,8 +378,7 @@ func (h *handler) importFeedEntryHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	var importRequest entryImportRequest
-	if err := json_parser.NewDecoder(r.Body).Decode(&importRequest); err != nil {
-		response.JSONBadRequest(w, r, err)
+	if !decodeJSONBody(w, r, &importRequest) {
 		return
 	}
 
