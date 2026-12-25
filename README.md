@@ -16,10 +16,19 @@ Website: <https://miniflux.app>
 Fork Additions
 --------------
 
-This is a personal fork of [miniflux/v2](https://github.com/miniflux/v2) (branch `homelab`, based on upstream release 2.3.6).
-It keeps upstream behavior and adds the following podcast/video playback features.
+This is a personal fork of [miniflux/v2](https://github.com/miniflux/v2) (branch `homelab`, based on upstream release 2.3.7, tagged `2.3.7-homelab1`).
+It keeps upstream behavior and adds the podcast/video playback features below.
 
-The additions below are meant for personal use and are **not** intended to be submitted upstream: they are largely AI-generated, opinionated about playback, and would be a maintenance burden for upstream maintainers. Upstream `main` is still merged into this fork regularly, so the code stays close to the latest release.
+The additions are meant for personal use and are **not** intended to be submitted upstream: they are largely AI-generated, opinionated about playback, and would be a maintenance burden for upstream maintainers. Upstream releases are merged into this fork regularly, so the code stays close to the latest release.
+
+### What changed from upstream
+
+- Playback is coordinated by an in-memory registry keyed by user and episode enclosure. It stores the active device, a short-lived lock, and a per-user pause sequence; state is intentionally not persisted across restarts.
+- Playback sessions report and renew their lock with progress saves. Progress updates from devices that do not hold the lock are rejected, and a session can explicitly take over playback.
+- A "Pause playback on all devices" action uses the pause sequence so the current lock holder pauses the episode remotely.
+- The player is moved into a mini player that survives internal GET navigation via a soft page swap. State-changing requests, external links, downloads, and full page loads still perform normal navigation.
+- New routes and UI wiring connect the registry, player, entry page, and sessions page. Static scripts and styles were extended, and the new UI strings were added to all shipped locales.
+- The soft navigation satisfies the existing CSP/Trusted Types policy rather than relaxing it.
 
 ### Per-Episode Playback Lock
 
